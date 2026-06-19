@@ -1,0 +1,29 @@
+from transformers import ViTForImageClassification, ViTImageProcessor
+from PIL import Image
+import requests
+import torch
+import time
+
+url="https://www.zoo.df.gov.br/documents/26926051/26940302/WhatsApp-Image-2024-03-13-at-11.06.59-e1710443978232-300x277.jpeg"
+image = Image.open(requests.get(url, stream=True).raw).convert("RGB")
+
+model=ViTForImageClassification.from_pretrained("google/vit-base-patch16-224")
+feature_extractor = ViTImageProcessor.from_pretrained("google/vit-base-patch16-224")
+
+# Pré-processar imagem
+inputs = feature_extractor(images=image, return_tensors="pt")
+
+ti=time.time()
+# Inferência
+model.eval()
+
+with torch.no_grad():
+  outputs = model(**inputs)
+  probs = torch.nn.functional.softmax(outputs.logits, dim=1)
+  pred = torch.argmax(probs)
+tf=time.time()
+tt=tf-ti
+
+# Obter o nome da classe
+label = model.config.id2label[pred.item()]
+print(f"Classe predita: {label} Tempo: {tt}")
